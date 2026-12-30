@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SeaborgFM™ (Sg-106)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0b0e14; color: #e2e8f0; font-family: monospace; display: flex; justify-content: center; padding: 18px 10px; }
+  .box { width: 100%; max-width: 960px; background: #111622; border: 1px solid #1e293b; border-radius: 12px; padding: 18px; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid #1e293b; padding-bottom: 12px; margin-bottom: 12px; }
+  h1 { font-size: 1.2rem; color: #38bdf8; }
+  .badge { background: #1e1b4b; border: 1px solid #8b5cf6; color: #c4b5fd; padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: bold; }
+  .sub { font-size: 0.76rem; color: #94a3b8; margin-top: 4px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; align-items: center; }
+  button, .fbtn { background: #1e293b; color: #fff; border: 1px solid #334155; padding: 8px 12px; border-radius: 7px; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 0.76rem; display: inline-flex; align-items: center; gap: 5px; }
+  button:hover, .fbtn:hover { border-color: #38bdf8; }
+  .pri { background: #0284c7; border-color: #0ea5e9; }
+  .grn { background: #064e3b; border-color: #22c55e; color: #4ade80; }
+  .pur { background: #3b0764; border-color: #a855f7; color: #f3e8ff; }
+  .dng { background: #7f1d1d; border-color: #ef4444; }
+  .path { background: #070a10; border: 1px solid #1e293b; border-radius: 7px; padding: 8px 10px; font-size: 0.78rem; color: #4ade80; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .path input { background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 4px 8px; border-radius: 5px; font-family: inherit; font-size: 0.75rem; width: 180px; outline: none; }
+  .main { display: grid; grid-template-columns: 290px 1fr; gap: 12px; }
+  @media (max-width: 720px) { .main { grid-template-columns: 1fr; } }
+  .pane { background: #0f172a; border: 1px solid #1e293b; border-radius: 9px; padding: 10px; display: flex; flex-direction: column; height: 420px; }
+  .ptitle { font-size: 0.72rem; color: #94a3b8; font-weight: bold; margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .list { overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .item { background: #070a10; border: 1px solid #1e293b; border-radius: 6px; padding: 7px 9px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
+  .item:hover { border-color: #38bdf8; }
+  .item.act { border-color: #22c55e; background: #052e16; color: #4ade80; }
+  .tag { font-size: 0.65rem; padding: 2px 5px; border-radius: 4px; background: #1e293b; color: #94a3b8; }
+  .dir { color: #facc15; font-weight: bold; }
+  textarea { flex: 1; width: 100%; background: #070a10; border: 1px solid #334155; border-radius: 6px; color: #e2e8f0; font-family: inherit; font-size: 0.78rem; padding: 10px; resize: none; outline: none; line-height: 1.45; }
+  .ed-bar { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+  .log { background: #070a10; border: 1px solid #1e293b; border-radius: 7px; padding: 7px 10px; font-size: 0.74rem; color: #38bdf8; margin-top: 12px; }
+  .ft { margin-top: 10px; text-align: center; font-size: 0.76rem; font-weight: bold; color: #ef4444; }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="top">
+    <div>
+      <h1>SEABORGFM™ — ELEMENT 106 FILE MANAGER</h1>
+      <div class="sub">Named after Glenn T. Seaborg (Sg, Z=106) | Real Local Folder Access + Built-in Lab Vault</div>
+    </div>
+    <div class="badge" id="modeBadge">MODE: LAB VAULT</div>
+  </div>
+
+  <div class="bar">
+    <button class="pri" onclick="openRealFolder()">📂 Open Local Folder</button>
+    <button class="pur" onclick="useVault()">🧪 Switch to Lab Vault</button>
+    <button onclick="upDir()" id="upBtn" style="display:none">⬆️ Parent Folder</button>
+    <button class="grn" onclick="newFile()">➕ New File</button>
+    <label class="fbtn">📥 Import File<input type="file" style="display:none" onchange="importFile(event)" /></label>
+  </div>
+
+  <div class="path">
+    <span id="pathTxt">/Lab-Vault/ (Glenn Seaborg Archive)</span>
+    <input id="qIn" placeholder="Filter files..." oninput="renderList()" />
+  </div>
+
+  <div class="main">
+    <div class="pane">
+      <div class="ptitle"><span>DIRECTORY CONTENTS</span><span id="cntTxt">0 items</span></div>
+      <div class="list" id="fileList"></div>
+    </div>
+
+    <div class="pane">
+      <div class="ptitle"><span id="edTitle">NO FILE SELECTED</span><span id="edMeta">--</span></div>
+      <textarea id="edArea" placeholder="Select a file from the left panel to inspect or edit its code/notes..."></textarea>
+      <div class="ed-bar">
+        <button class="grn" onclick="saveCurrent()">💾 Save Changes</button>
+        <button onclick="downloadCurrent()">⬇️ Download Copy</button>
+        <button class="dng" onclick="deleteCurrent()">🗑️ Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="log" id="log">(READY) SeaborgFM™ online. Open a real folder on desktop/Chromebook or use the built-in Lab Vault!</div>
+  <div class="ft">Made by SillyString-VR133</div>
+</div>
+
+<script>
+  let mode = "vault";
+  let dirStack = [];
+  let entries = [];
+  let activeItem = null;
+
+  const DEFAULT_VAULT = [
+    { name: "seaborg_journal_1941.txt", content: "February 23, 1941 — Berkeley, CA\nChemically identified Element 94 (Plutonium) in Room 307 of Gilman Hall.\nRemember: Always keep daily records of your experiments!" },
+    { name: "saturnium_133_notes.md", content: "# Saturnium (Sa, Z = 133)\nTarget: Superheavy Period 9 Synthesis\nSeparator: Berkeley Gas-filled Separator (BGS)\nDecay Chain: 329Sa -> 325Uue -> 305Ubu (N=184)" },
+    { name: "cyclotron_checklist.sh", content: "#!/bin/bash\necho 'Checking VENUS superconducting magnets...'\necho '88-Inch Cyclotron beam ready for Z=133 run!'" }
+  ];
+
+  let vaultFiles = [];
+  try {
+    vaultFiles = JSON.parse(localStorage.getItem("seaborgfm_vault") || "null") || DEFAULT_VAULT;
+  } catch (e) {
+    vaultFiles = DEFAULT_VAULT;
+  }
+
+  function saveVault() {
+    try { localStorage.setItem("seaborgfm_vault", JSON.stringify(vaultFiles)); } catch (e) {}
+  }
+
+  function log(msg) {
+    document.getElementById("log").textContent = msg;
+  }
+
+  function useVault() {
+    mode = "vault";
+    dirStack = [];
+    activeItem = null;
+    document.getElementById("modeBadge").textContent = "MODE: LAB VAULT";
+    document.getElementById("upBtn").style.display = "none";
+    document.getElementById("pathTxt").textContent = "/Lab-Vault/ (Glenn Seaborg Archive)";
+    clearEditor();
+    loadEntries();
+    log("(VAULT) Switched to browser Lab Vault (saved automatically in localStorage).");
+  }
+
+  async function openRealFolder() {
+    if (!("showDirectoryPicker" in window)) {
+      return log("(INFO) Your current browser blocks direct folder picking (common on mobile). Use Lab Vault or Import File instead!");
+    }
+    try {
+      const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+      mode = "fs";
+      dirStack = [handle];
+      activeItem = null;
+      document.getElementById("modeBadge").textContent = "MODE: LOCAL DISK";
+      clearEditor();
+      await loadEntries();
+      log("(MOUNTED) Opened local folder: " + handle.name);
+    } catch (e) {
+      log("(CANCELLED) Folder selection closed.");
+    }
+  }
+
+  async function upDir() {
+    if (mode !== "fs" || dirStack.length <= 1) return;
+    dirStack.pop();
+    activeItem = null;
+    clearEditor();
+    await loadEntries();
+  }
+
+  async function loadEntries() {
+    entries = [];
+    if (mode === "vault") {
+      entries = vaultFiles.map((f, idx) => ({ kind: "file", name: f.name, idx }));
+    } else {
+      const cur = dirStack[dirStack.length - 1];
+      document.getElementById("pathTxt").textContent = "/" + dirStack.map(d => d.name).join("/") + "/";
+      document.getElementById("upBtn").style.display = dirStack.length > 1 ? "inline-flex" : "none";
+      for await (const [name, handle] of cur.entries()) {
+        entries.push({ kind: handle.kind, name, handle });
+      }
+      entries.sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "directory" ? -1 : 1));
+    }
+    renderList();
+  }
+
+  function renderList() {
+    const q = document.getElementById("qIn").value.trim().toLowerCase();
+    const list = document.getElementById("fileList");
+    list.innerHTML = "";
+    const filtered = entries.filter(e => e.name.toLowerCase().includes(q));
+    document.getElementById("cntTxt").textContent = filtered.length + " item(s)";
+
+    filtered.forEach(item => {
+      const row = document.createElement("div");
+      const isAct = activeItem && activeItem.name === item.name && activeItem.kind === item.kind;
+      row.className = isAct ? "item act" : "item";
+      const left = document.createElement("span");
+      left.className = item.kind === "directory" ? "dir" : "";
+      left.textContent = (item.kind === "directory" ? "📁 " : "📄 ") + item.name;
+      const tag = document.createElement("span");
+      tag.className = "tag";
+      tag.textContent = item.kind === "directory" ? "DIR" : (item.name.split(".").pop().toUpperCase() || "FILE");
+      row.appendChild(left);
+      row.appendChild(tag);
+      row.onclick = () => openItem(item);
+      list.appendChild(row);
+    });
+  }
+
+  async function openItem(item) {
+    if (item.kind === "directory") {
+      dirStack.push(item.handle);
+      activeItem = null;
+      clearEditor();
+      await loadEntries();
+      return;
+    }
+    activeItem = item;
+    renderList();
+    if (mode === "vault") {
+      const f = vaultFiles[item.idx];
+      document.getElementById("edTitle").textContent = f.name;
+      document.getElementById("edMeta").textContent = f.content.length + " chars";
+      document.getElementById("edArea").value = f.content;
+      log("(OPENED) " + f.name);
+    } else {
+      try {
+        const file = await item.handle.getFile();
+        const text = await file.text();
+        document.getElementById("edTitle").textContent = file.name;
+        document.getElementById("edMeta").textContent = (file.size / 1024).toFixed(1) + " KB";
+        document.getElementById("edArea").value = text;
+        log("(OPENED) " + file.name + " (" + file.size + " bytes)");
+      } catch (e) {
+        log("(ERR) Could not read file as text.");
+      }
+    }
+  }
+
+  function clearEditor() {
+    document.getElementById("edTitle").textContent = "NO FILE SELECTED";
+    document.getElementById("edMeta").textContent = "--";
+    document.getElementById("edArea").value = "";
+  }
+
+  async function saveCurrent() {
+    if (!activeItem) return log("(ERR) Select a file first.");
+    const text = document.getElementById("edArea").value;
+    if (mode === "vault") {
+      vaultFiles[activeItem.idx].content = text;
+      saveVault();
+      document.getElementById("edMeta").textContent = text.length + " chars";
+      log("(SAVED) Updated " + activeItem.name + " in Lab Vault!");
+    } else {
+      try {
+        const writable = await activeItem.handle.createWritable();
+        await writable.write(text);
+        await writable.close();
+        log("(SAVED) Wrote changes directly to " + activeItem.name + " on disk!");
+      } catch (e) {
+        log("(ERR) Write blocked by browser permissions.");
+      }
+    }
+  }
+
+  async function newFile() {
+    const name = prompt("Enter new filename (e.g., experiment.txt or test.sh):");
+    if (!name || !name.trim()) return;
+    const clean = name.trim();
+    if (mode === "vault") {
+      vaultFiles.push({ name: clean, content: "" });
+      saveVault();
+      await loadEntries();
+      log("(CREATED) New file: " + clean);
+    } else {
+      try {
+        const cur = dirStack[dirStack.length - 1];
+        await cur.getFileHandle(clean, { create: true });
+        await loadEntries();
+        log("(CREATED) New file on disk: " + clean);
+      } catch (e) {
+        log("(ERR) Could not create file.");
+      }
+    }
+  }
+
+  async function deleteCurrent() {
+    if (!activeItem) return log("(ERR) Select a file to delete.");
+    const targetName = activeItem.name;
+    if (mode === "vault") {
+      vaultFiles.splice(activeItem.idx, 1);
+      saveVault();
+      activeItem = null;
+      clearEditor();
+      await loadEntries();
+      log("(DELETED) Removed " + targetName + " from Lab Vault.");
+    } else {
+      try {
+        const cur = dirStack[dirStack.length - 1];
+        await cur.removeEntry(targetName);
+        activeItem = null;
+        clearEditor();
+        await loadEntries();
+        log("(DELETED) Removed " + targetName + " from disk.");
+      } catch (e) {
+        log("(ERR) Could not delete file.");
+      }
+    }
+  }
+
+  function downloadCurrent() {
+    if (!activeItem) return log("(ERR) Select a file to download.");
+    const text = document.getElementById("edArea").value;
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = activeItem.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    log("(DOWNLOAD) Exported " + activeItem.name);
+  }
+
+  function importFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      if (mode === "vault") {
+        vaultFiles.push({ name: file.name, content: ev.target.result });
+        saveVault();
+        await loadEntries();
+        log("(IMPORTED) Added " + file.name + " to Lab Vault!");
+      } else {
+        try {
+          const cur = dirStack[dirStack.length - 1];
+          const fh = await cur.getFileHandle(file.name, { create: true });
+          const w = await fh.createWritable();
+          await w.write(ev.target.result);
+          await w.close();
+          await loadEntries();
+          log("(IMPORTED) Copied " + file.name + " into local folder!");
+        } catch (err) {
+          log("(ERR) Could not import to disk.");
+        }
+      }
+      e.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  useVault();
+</script>
+</body>
+</html>
